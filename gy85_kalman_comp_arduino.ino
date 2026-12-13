@@ -89,11 +89,11 @@ void setup() {
 
 void loop() {
     // get all readings
-    sensors_event_t event;
-    accel.getEvent(&event);
-    mag.getEvent(&event);
-    double accX=event.acceleration.x, accY=event.acceleration.y, accZ=event.acceleration.z;
-    double magX=event.magnetic.x, magY=event.magnetic.y, magZ=event.magnetic.z;
+    // The acceleration and magnetic fields share storage in sensors_event_t.
+    sensors_event_t gravity{}, field{};
+    if (!accel.getEvent(&gravity) || !mag.getEvent(&field)) return;
+    double accX=gravity.acceleration.x, accY=gravity.acceleration.y, accZ=gravity.acceleration.z;
+    double magX=field.magnetic.x, magY=field.magnetic.y, magZ=field.magnetic.z;
     float posX, posY, posZ;
     gyro.getAngularVelocity(&posX,&posY,&posZ);
     temperature = gyro.getTemperature();
@@ -107,7 +107,7 @@ void loop() {
             double roll  = atan(accY / sqrt(accX * accX + accZ * accZ)) * RAD_TO_DEG;
             double pitch = atan2(-accX, accZ) * RAD_TO_DEG;
         #endif
-        updateYaw(magX, magY, magZ, kalAngleX, kalAngleY, &yaw);
+        updateYaw(magX, magY, magZ, roll, pitch, &yaw);
         kalmanX.setAngle(roll); // Set starting angle
         kalmanY.setAngle(pitch);
         kalmanZ.setAngle(yaw);
